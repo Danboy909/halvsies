@@ -131,7 +131,7 @@ function land() { // a cut, or a stop, has been made: keep score, then show it
     game.cuts.push({ lines, angle: at, kind, fair, tags, shares, off });
     if (game.mode === "daily") {
       store.set(DAILY_KEYS[game.set], { day: game.id, cuts: game.cuts, rival: game.rival });
-      if (game.cuts.length === DAILY_ROUNDS) { game.unlocked = extendStreak(game.id); if (game.set === "maps") countDay(game.id, sum(game.cuts)); }
+      if (game.cuts.length === DAILY_ROUNDS) { game.unlocked = extendStreak(game.id); if (game.set === "maps") { countDay(game.id, sum(game.cuts)); count("daily-done"); } }
     }
     if (game.mode === "sense" && game.cuts.length === DAILY_ROUNDS && sum(game.cuts) > (game.best ?? -1)) store.set("best." + game.set, sum(game.cuts));
   } else if (game.mode === "endless") {
@@ -465,6 +465,6 @@ function labelPage() { // the labels written in index.html
 function checkInvite() { const c = readChallenge(); if (c) { invite = c; home(); } }
 addEventListener("hashchange", checkInvite);
 document.fonts.load('800 200px "Inter Tight"').catch(() => {}).then(() => {
-  labelPage(); home(); checkInvite(); resize(); requestAnimationFrame(frame);
+  labelPage(); home(); checkInvite(); resize(); countOpen(); requestAnimationFrame(frame);
   findServer().then(() => { if (game.mode === "home" && phase === AIM) render(); });
 });

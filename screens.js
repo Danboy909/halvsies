@@ -28,7 +28,7 @@ function showGames() {
 function showSources() {
   const list = el("dl", "sources");
   for (const [what, who, licence, url] of SOURCES) { const a = el("a", "", new URL(url).hostname.replace("www.", "")); a.href = url; a.target = "_blank"; a.rel = "noopener"; list.append(el("dt", "", what), el("dd", "", `${who}. ${licence}. `, a)); }
-  openScreen("Sources", el("p", "quiet", "Every map uses an equal-area projection, so half the shape is half the land. Far-off islands are left out, and so are Alaska and Hawaii. Population maps estimate where people are, so treat the last decimal with care. Some countries with disputed borders are left out for now."), list);
+  openScreen("Sources", el("p", "quiet", "Every map uses an equal-area projection, so half the shape is half the land. Far-off islands are left out, and so are Alaska and Hawaii. Population maps estimate where people are, so treat the last decimal with care. Borders come from Natural Earth and show who controls an area today, not who it belongs to. Some countries with disputed borders are left out for now."), list);
 }
 
 /* ---------- stats ---------- */

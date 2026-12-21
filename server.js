@@ -9,7 +9,7 @@ for (const f of ["style.css", "snacks.js", "countries.js", "shapes.js", "maps.js
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 const HEADERS = {
   "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
-  "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'self'; base-uri 'none'"
+  "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.goatcounter.com; frame-ancestors 'self'; base-uri 'none'"
 };
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", ROOM_SIZE = 60, ROOMS_EACH = 5, CROWD_MIN = 5, NATION_MIN = 10, WRITES_PER_HOUR = 600;
 // Players show as three letters and a snack, so there is no room for real names or most insults.

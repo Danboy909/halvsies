@@ -36,6 +36,10 @@ node --test           # server tests
 | `DATA_DIR` | `./data` | Holds the database, so it needs a disk that persists |
 | `TRUST_PROXY` | off | Set to `1` only behind a proxy that sets `X-Forwarded-For` |
 
+## Visitor counts
+
+Set `COUNTER` in `online.js` to a [GoatCounter](https://www.goatcounter.com) account name. It counts opens, people who came back on another day, and finished dailies, without cookies or ids. Empty means nothing is sent.
+
 ## What the server keeps
 
 A hashed random id per browser, the country a player picks (only if they pick one), daily scores and where each cut went (deleted after 30 days), and each room member's three letters and snack (rooms are deleted after 90 unused days). No names, emails or accounts.
@@ -57,7 +61,7 @@ Scores are worked out in the browser. For the daily maps the server works the sc
 
 ## Map data
 
-178 maps: 72 countries by people and by what they have enough of (airports, earthquakes, volcanoes, World Heritage sites, power), plus the world. Every map is equal-area. Alaska, Hawaii, Antarctica and far-off islands are left out. India, Pakistan, China, Ukraine, Russia, Morocco, Israel and Palestine have no map of their own yet, because their borders are disputed and any outline takes a side.
+186 maps: 74 countries by people and by what they have enough of (airports, earthquakes, volcanoes, World Heritage sites, power), plus the world. Every map is equal-area. Alaska, Hawaii, Antarctica and far-off islands are left out. Borders are Natural Earth's, which show who controls an area today: for example, Kashmir is split along the line of control, and Taiwan is not part of China's map. Pakistan, Ukraine, Russia, Morocco, Israel and Palestine have no map of their own yet, because of disputed borders.
 
 | What | Source | Licence |
 |---|---|---|

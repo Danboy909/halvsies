@@ -15,5 +15,5 @@ for y in 1976 1981 1986 1991 1996 2001 2006 2011 2016 2021; do
 curl -sf -G https://query.wikidata.org/sparql -H 'Accept: text/csv' -A 'map-data-script/1.0' -o pts/heritage.csv --data-urlencode \
   'query=SELECT ?id (SAMPLE(?c) AS ?where) WHERE { ?s wdt:P757 ?id; wdt:P625 ?c. FILTER(REGEX(?id,"^[0-9]+(bis|ter|quater|quinquies)?$")) } GROUP BY ?id'
 for c in ita fra esp prt deu pol gbr irl isl nor swe fin grc tur egy ken nga zaf mdg tha vnm jpn kor idn aus nzl can usa mex cub col per bra chl arg \
-  nld bel che aut cze hun rou bgr hrv dnk bgd phl mys lka mng kaz khm sau irn irq eth gha tza uga sen dza tun cod ago zwe ecu bol ury cri dom jam pry; do
+  nld bel che aut cze hun rou bgr hrv dnk bgd phl mys lka mng kaz khm sau irn irq eth gha tza uga sen dza tun cod ago zwe ecu bol ury cri dom jam pry ind chn; do
   C=$(echo $c | tr a-z A-Z); get "https://data.worldpop.org/GIS/Population/Global_2000_2020_1km_UNadj/2020/$C/${c}_ppp_2020_1km_Aggregated_UNadj.tif" pop/$c.tif; done
