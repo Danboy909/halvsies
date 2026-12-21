@@ -181,6 +181,6 @@ function createServer({ file = ":memory:", trustProxy = false, checkMaps = true 
 if (require.main === module) {
   const dir = process.env.DATA_DIR ?? path.join(__dirname, "data"), port = Number(process.env.PORT ?? 3000), host = process.env.HOST ?? "127.0.0.1";
   fs.mkdirSync(dir, { recursive: true });
-  createServer({ file: path.join(dir, "halvsies.db"), trustProxy: process.env.TRUST_PROXY === "1" }).listen(port, host, () => console.log(`Halvsies is on http://${host}:${port}`));
+  createServer({ file: path.join(dir, "halvsies.db"), trustProxy: process.env.TRUST_PROXY === "1" }).listen(port, host, () => console.log(`Splitude is on http://${host}:${port}`));
 }
 module.exports = { createServer, today, offsFor };

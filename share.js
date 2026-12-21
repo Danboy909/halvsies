@@ -17,13 +17,13 @@ function readChallenge() {
   }
   return Object.hasOwn(PACKS, m[6]) ? { kind: m[4] === "e" ? "endless" : "rush", seed: m[5], pack: m[6], score: Number(m[7]) } : null;
 }
-const title = () => `Halvsies${tr({ maps: "", daily: " Snacks", world: " Countries", time: " Half time", song: " Half song" }[game.set])}${game.set in DAILY_KEYS ? ` ${game.id}` : ""}`;
+const title = () => `Splitude${tr({ maps: "", daily: " Snacks", world: " Countries", time: " Half time", song: " Half song" }[game.set])}${game.set in DAILY_KEYS ? ` ${game.id}` : ""}`;
 function shareText() {
   const five = isFive();
   const code = five ? `${game.set[0]}.${game.id}.${game.cuts.map(c => pointsFor(c)).join("-")}` : `${game.mode[0]}.${game.seed}.${game.pack}.${game.count}`;
   const link = online ? `\n${tr(`Beat me: ${location.origin}${location.pathname}#vs=${code}`)}` : "";
   if (five) return `${title()}: ${sum(game.cuts)}/500\n${game.cuts.map(c => ["🟩", "🟨", "🟧", "🟥"][grade(c)]).join("")}${link}`;
-  return tr(game.mode === "rush" ? `I cut ${plural(game.count, "snack")} in a 30 second Halvsies rush.` : `I lasted ${plural(game.count, "snack")} in Halvsies.`) + (link || tr(" Beat that."));
+  return tr(game.mode === "rush" ? `I cut ${plural(game.count, "snack")} in a 30 second Splitude rush.` : `I lasted ${plural(game.count, "snack")} in Splitude.`) + (link || tr(" Beat that."));
 }
 function flash(b, text) { const was = b.textContent; b.textContent = tr(text); b.disabled = true; setTimeout(() => { b.textContent = was; b.disabled = false; }, 1500); }
 async function challenge(b) { // the device's own share menu; browsers without one, or without https, copy instead

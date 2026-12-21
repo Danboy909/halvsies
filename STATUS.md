@@ -2,7 +2,7 @@
 
 Last updated: 22 December 2026
 
-Halvsies is a browser game: cut things exactly in half with one swipe. It is playable from start to finish. It is online at https://danboy909.github.io/halvsies/, without the optional server. Pushing to `main` updates it.
+Splitude is a browser game: cut things exactly in half with one swipe. It is playable from start to finish. It is online at https://danboy909.github.io/halvsies/, without the optional server. Pushing to `main` updates it.
 
 How to run it, what each file does and where the map data comes from are in [README.md](README.md).
 
@@ -21,6 +21,7 @@ How to run it, what each file does and where the map data comes from are in [REA
 - Look: minimal and blocky. Black page, one big card, flat solid colours, huge numbers.
 - Maps are the main daily. Snacks moved under More games.
 - Only open data we can name and credit. Wind and hydro power were dropped because the data undercounted China.
+- Renamed from Halvsies to Splitude on 22 December 2026, because an iPhone game called "Halvsies: Slice Puzzle" has nearly the same idea. The web address, the repo and the hidden storage keys keep the old name until the move to the new domain; changing the keys would wipe everyone's streaks.
 - No build step. The game also works by opening `index.html`.
 - New concepts get pitched before they get built.
 
@@ -58,6 +59,6 @@ How to run it, what each file does and where the map data comes from are in [REA
 
 1. Try it on a real phone and in Safari, with the sound on.
 2. Send it to a few friends, then adjust scoring and questions from what they say.
-3. Pick a new name, then get its domain, before sharing widely. An iPhone game called "Halvsies: Slice Puzzle" (June 2026) already has nearly the same idea, and streaks are saved per address.
+3. Buy a domain, before sharing widely: streaks are saved per address.
 4. Add cookie-free visitor counts. The code is ready: it needs a GoatCounter account name in `online.js`.
 5. If people want to compete, add the server for the country table, rooms and percentages. It needs a host that runs Node 24 and has a disk that persists.

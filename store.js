@@ -6,6 +6,7 @@ const button = (label, act, cls = "pill") => { const b = el("button", cls, label
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const store = {
+  // "halvsies." is the old name of the game. Changing it would wipe everyone's progress.
   get(key, fallback) { try { return JSON.parse(localStorage.getItem("halvsies." + key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem("halvsies." + key, JSON.stringify(value)); } catch { /* private mode: play on without saving */ } }
 };

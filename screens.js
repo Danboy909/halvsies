@@ -137,6 +137,6 @@ function paintRoom(room) {
     list.append(li);
   });
   openScreen("Room", el("div", "code", el("span", "", "Room code", el("b", "", room.code)),
-    button("Copy invite", async b => { let ok = true; try { await navigator.clipboard.writeText(`${tr(`Join my Halvsies room: ${room.code}`)}\n${location.origin}${location.pathname}`); } catch { ok = false; } flash(b, ok ? "Copied" : "Copy blocked"); })),
+    button("Copy invite", async b => { let ok = true; try { await navigator.clipboard.writeText(`${tr(`Join my Splitude room: ${room.code}`)}\n${location.origin}${location.pathname}`); } catch { ok = false; } flash(b, ok ? "Copied" : "Copy blocked"); })),
     list, el("div", "buttons", button("Refresh", showRoom, "pill second"), button("Leave room", async () => { if (await run("leave")) { store.set("room", null); joinRoom(); } }, "pill second")));
 }

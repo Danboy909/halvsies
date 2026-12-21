@@ -1,6 +1,6 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Halvsies
+# Splitude
 
 Cut it exactly in half with one swipe. Start with a map, and split it by something you can't see.
 

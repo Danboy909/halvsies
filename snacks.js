@@ -155,7 +155,7 @@ const SNACKS = {
   } },
   logo: { card: ["#ff5c39", "#3d6bff"], draw(g) {
     g.font = '800 200px "Inter Tight", sans-serif'; g.letterSpacing = "-9px"; g.textAlign = "center"; g.fillStyle = "#fff";
-    const fit = 560 / g.measureText("Halvsies").width; g.scale(fit, fit); g.fillText("Halvsies", -4, 66);
+    const fit = 560 / g.measureText("Splitude").width; g.scale(fit, fit); g.fillText("Splitude", -4, 66);
   } }
 };
 const PACKS = {
