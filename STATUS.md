@@ -1,8 +1,8 @@
 # Where we are
 
-Last updated: 21 December 2026
+Last updated: 22 December 2026
 
-Halvsies is a browser game: cut things exactly in half with one swipe. It is playable from start to finish. It is not online yet.
+Halvsies is a browser game: cut things exactly in half with one swipe. It is playable from start to finish. It is online at https://danboy909.github.io/halvsies/, without the optional server. Pushing to `main` updates it.
 
 How to run it, what each file does and where the map data comes from are in [README.md](README.md).
 
@@ -48,5 +48,5 @@ How to run it, what each file does and where the map data comes from are in [REA
 ## Next
 
 1. Try it on a real phone and in Safari, with the sound on.
-2. Put it online. A static host is enough for the game. Rooms and percentages need a host that runs Node 24 and has a disk that persists.
-3. Send it to a few friends, then adjust scoring and questions from what they say.
+2. Send it to a few friends, then adjust scoring and questions from what they say.
+3. If people want to compete, add the server for rooms and percentages. It needs a host that runs Node 24 and has a disk that persists.
