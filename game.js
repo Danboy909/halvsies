@@ -197,7 +197,14 @@ function panel(points, outOf, title, detail, list) {
   $("panel").classList.toggle("rise", !was);
 }
 const ICON = on => `<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13l-4.5 4z"/><path d="${on ? "M15.5 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"}"/></svg>`;
+/* Going back, which on a phone is a swipe from the edge, leads to the start screen and not off the site. */
+function keepPlace() {
+  const away = game.mode !== "home", marked = !!history.state?.away;
+  if (away && !marked) history.pushState({ away }, ""); else if (!away && marked) history.back();
+}
+addEventListener("popstate", () => { if (!history.state?.away && game.mode !== "home") home(); });
 function render() {
+  keepPlace();
   const { mode } = game, results = isFive() && phase === OVER, crowd = phase === CROWD, showing = phase === CUT || phase === OVER;
   $("mode").textContent = ({ daily: isFive() && label(), sense: isFive() && label(), duel: isFive() && label(), endless: "Endless", rush: "Rush", screen: game.name })[mode] || "";
   $("close").hidden = mode === "home";
@@ -244,17 +251,17 @@ function render() {
     const t = sum(game.cuts), title = game.rival ? versus(t) : game.unlocked ? `${game.unlocked.name} pack unlocked.` : t >= 425 ? game.set === "maps" ? "You know your world." : "Seriously sharp." : t >= 300 ? "Solid work." : game.set === "maps" ? "The world is lopsided." : game.set in SENSES ? "Trust your gut less." : "Bring a ruler tomorrow.";
     const rank = game.rank?.others >= 5 && game.rank.percent >= 10 ? `Better than ${game.rank.percent}% of players today.` : "";
     panel(t, "/500", title, game.rival ? rank || `They got ${game.rival.score} on the same five.` : mode === "sense" ? (t > (game.best ?? -1) ? "Your best so far." : `Your best is ${game.best}.`) : rank || `${plural(streakNow(), "day")} streak. ${untilTomorrow()}`,
-      [...mode === "sense" ? [["Play again", () => startSense(game.set)]] : [], ["Challenge", challenge], ["Picture", picture], ...game.rank?.others >= 5 ? [["Everyone", showCrowd]] : []]);
+      [...mode === "sense" ? [["Play again", () => startSense(game.set)]] : [], ["Share", challenge], ...game.rank?.others >= 5 ? [["Everyone", showCrowd]] : []]);
   } else if (crowd) {
     const { average } = game.crowd.rounds[game.look], { off } = game.cuts[game.look], name = SNACKS[game.specs[game.look].name].label;
     panel(null, "", off < average ? "You beat the crowd." : "The crowd beat you.", `The white line is you. You missed by ${off.toFixed(1)}%, everyone else by ${average.toFixed(1)}% on average.`,
       [[game.look < 4 ? `Next ${game.set === "maps" ? "map" : name ? "country" : "snack"}` : "Back to first", nextCrowd], ["Scores", showFive]]);
   } else if (showing && mode === "endless" && phase === OVER) {
     const short = game.best - game.count + 1;
-    panel(game.count, game.count === 1 ? " snack" : " snacks", game.rival ? versus(game.count) : short <= 0 ? "New best." : "Out of room.", short > 0 && !game.rival ? `${short} short of a new best.` : `That last one was off by ${cut.off.toFixed(1)}%.`, [["Play again", () => startEndless()], ["Challenge", challenge]]);
+    panel(game.count, game.count === 1 ? " snack" : " snacks", game.rival ? versus(game.count) : short <= 0 ? "New best." : "Out of room.", short > 0 && !game.rival ? `${short} short of a new best.` : `That last one was off by ${cut.off.toFixed(1)}%.`, [["Play again", () => startEndless()], ["Share", challenge]]);
   } else if (showing && mode === "rush") {
     const short = game.best - game.count + 1;
-    panel(game.count, " cut", game.rival ? versus(game.count) : short <= 0 ? "New best." : "Time's up.", short > 0 ? `${short} short of a new best.` : "Same again?", [["Play again", () => startRush()], ["Challenge", challenge]]);
+    panel(game.count, " cut", game.rival ? versus(game.count) : short <= 0 ? "New best." : "Time's up.", short > 0 ? `${short} short of a new best.` : "Same again?", [["Play again", () => startRush()], ["Share", challenge]]);
   } else if (phase === CUT) {
     panel(pointsFor(cut), "/100", verdict(), explain(), [[isFive() && game.cuts.length === DAILY_ROUNDS ? "See results" : isFive() && game.set !== "daily" ? "Next one" : "Next snack", next]]);
   } else $("panel").replaceChildren();
@@ -310,6 +317,7 @@ $("sound").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); pl
 
 /* ---------- aiming ---------- */
 let view = { w: 0, h: 0, x: 0, y: 0, s: 1 };
+const sideways = matchMedia("(orientation: landscape) and (max-height: 500px) and (min-width: 480px)"); // same as in style.css
 function resize() {
   paintStripes();
   const w = board.clientWidth, h = board.clientHeight; if (!w) return;
@@ -319,12 +327,20 @@ function resize() {
 function fit() { // the world is wide, everything else is about square
   const w = board.clientWidth, h = board.clientHeight; if (!w) return;
   card.classList.toggle("facts", isFive() && game.set === "maps");
+  if (sideways.matches) { // words and buttons go in a column on the right, the snack gets the full height
+    const side = Math.round(Math.max(220, Math.min(320, w * .36))), room = w - side; card.style.setProperty("--side", side + "px");
+    view = { w, h, room, floor: h, dpr: Math.min(devicePixelRatio || 1, 2), edge: 22, x: room / 2, y: h / 2, s: Math.min(room / 610, (h - 16) / (snack?.name === "world" ? 340 : 480)) };
+    return;
+  }
   const floor = h - parseFloat(getComputedStyle(card).getPropertyValue("--panel-h")), top = 44, wide = snack?.name === "world";
-  view = { w, h, floor, dpr: Math.min(devicePixelRatio || 1, 2), edge: w < 700 ? 22 : 40, x: w / 2, y: (floor + top) / 2, s: wide ? Math.min(w / 610, (floor - top) / 340) : Math.min(w / (w < 700 ? 610 : 540), (floor - top) / 480) };
+  view = { w, h, room: w, floor, dpr: Math.min(devicePixelRatio || 1, 2), edge: w < 700 ? 22 : 40, x: w / 2, y: (floor + top) / 2, s: wide ? Math.min(w / 610, (floor - top) / 340) : Math.min(w / (w < 700 ? 610 : 540), (floor - top) / 480) };
 }
 new ResizeObserver(resize).observe(card);
 const toUnits = e => { const r = board.getBoundingClientRect(); return { x: (e.clientX - r.left - view.x) / view.s, y: (e.clientY - r.top - view.y) / view.s }; };
 
+board.addEventListener("touchstart", e => { // a cut that starts at the edge of the screen is not a swipe back
+  const x = e.changedTouches[0].clientX; if (e.cancelable && (x < 40 || x > innerWidth - 40)) e.preventDefault();
+}, { passive: false });
 board.addEventListener("pointerdown", e => {
   if (!e.isPrimary || e.button) return;
   if (phase === CUT) return next();
@@ -359,7 +375,7 @@ addEventListener("keydown", e => {
 /* ---------- drawing ---------- */
 const clamp = v => Math.max(0, Math.min(1, v)), ease = v => 1 - (1 - v) ** 3;
 function paintShares(line, u) { // each share goes in the corner deepest inside its own block
-  const { w, floor, edge, x, y, s } = view, size = w < 700 ? 32 : 46, top = (w < 700 ? 76 : 104) + size;
+  const { room: w, floor, edge, x, y, s } = view, size = w < 700 ? 32 : 46, top = (w < 700 ? 76 : 104) + size;
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   ctx.font = `700 ${size}px "Inter Tight", sans-serif`; ctx.letterSpacing = "-1.5px"; ctx.fillStyle = "#111";
   const corners = [[edge, floor - 30, 12], [w - edge, floor - 30, 12], [edge, top, 0], [w - edge, top, 0]];
@@ -379,17 +395,18 @@ function paintTags(u) { // thirds and doubles: a label on each piece
   ctx.textBaseline = "alphabetic";
 }
 function paintRound(colors, since, u, age) { // half time and half song
-  const { w, floor, dpr, x, y, s } = view, f = since <= 0 ? 0 : calm.matches ? 1 : 1 - Math.exp(-since / 160) * Math.cos(since / 90);
+  const { room: w, floor, dpr, x, y, s } = view, f = since <= 0 ? 0 : calm.matches ? 1 : 1 - Math.exp(-since / 160) * Math.cos(since / 90);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (cut) {
     paintSense(ctx, w, view.h, colors, cut.shares[0], f, false);
+    ctx.fillStyle = colors[1]; ctx.fillRect(w, 0, view.w - w, view.h);
     if (since > 0) { // the black strip sits near the middle, so the numbers keep to the outer corners
       const size = w < 700 ? 32 : 46; ctx.font = `700 ${size}px "Inter Tight", sans-serif`; ctx.letterSpacing = "-1.5px"; ctx.fillStyle = "#111";
       [["left", view.edge, 0], ["right", w - view.edge, 1]].forEach(([align, at, i]) => { if (cut.shares[i] < (w < 700 ? 32 : 17)) return; ctx.textAlign = align; ctx.fillText((cut.shares[i] * ease(u)).toFixed(1) + "%", at, floor - 30); });
     }
     return;
   }
-  if (["running", "listening"].includes(sense?.stage)) { ctx.fillStyle = colors[1]; ctx.fillRect(0, 0, w, view.h); }
+  if (["running", "listening"].includes(sense?.stage)) { ctx.fillStyle = colors[1]; ctx.fillRect(0, 0, view.w, view.h); }
   const k = s * .62 * (calm.matches ? 1 : .8 + .2 * ease(clamp(age / 200)));
   ctx.setTransform(k * dpr, 0, 0, k * dpr, x * dpr, y * dpr); SNACKS[snack.name].draw(ctx);
 }

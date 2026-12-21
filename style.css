@@ -3,7 +3,7 @@
 :root { --page: #0a0a0a; --panel: #19191b; --ink: #111; --mute: #a2a2a8; --panel-h: 160px; --edge: 40px; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; overscroll-behavior: none; }
 body { background: var(--page); color: #fff; font: 600 17px/1.3 "Inter Tight", system-ui, sans-serif; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 h1, p { margin: 0; }
 main { min-height: 100dvh; padding: 16px; display: flex; flex-direction: column; justify-content: center; gap: 18px; max-width: 1052px; margin: auto; }
@@ -122,4 +122,22 @@ button:focus-visible, #board:focus-visible { outline: 3px solid #fff; outline-of
   .stripes { flex-direction: column; } .stripes p, .stripes .chip { font-size: 30px; bottom: 50%; transform: translateY(50%); } .stripes .chip { padding: 6px 12px; }
 }
 @media (max-height: 560px) and (min-width: 761px) { :root { --panel-h: 116px; } .hud { top: 22px; } .goal { bottom: 18px; } .goal b, .points { font-size: 64px; } .pill { min-height: 50px; } }
+/* A phone on its side: header down the left, words and buttons down the right, so the snack keeps the full height */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) {
+  :root { --edge: 22px; --panel-h: 0px; }
+  main { flex-direction: row; align-items: stretch; gap: 10px; max-width: none; min-height: 0; height: 100dvh;
+    padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  header { flex: none; padding: 0; align-items: flex-start; } h1, .mark, .mode { display: none; } nav { margin: 0; flex-direction: column; gap: 6px; }
+  .card { flex: 1; min-width: 0; height: auto; border-radius: 28px; }
+  .hud { top: 18px; font-size: 18px; }
+  .goal, .goal.ask { bottom: 20px; width: calc(var(--side, 250px) - 30px); max-width: none; font-size: 16px; } .goal b { font-size: 60px; } .goal.ask b { font-size: 32px; }
+  .panel, .facts .panel { inset: 0 0 0 auto; width: var(--side, 250px); height: auto; padding: 16px 18px; flex-flow: column nowrap; align-items: stretch; justify-content: safe center; gap: 10px; overflow-y: auto; }
+  .panel > * { flex: none; } .points { font-size: 52px; } .points small { font-size: 20px; }
+  .facts .said { display: block; } .said strong { font-size: 20px; margin-bottom: 4px; } .facts .said strong { margin-bottom: 4px; } .said span { display: block; font-size: 14px; line-height: 1.25; }
+  .buttons { flex-wrap: wrap; gap: 8px; } .pill { flex: 1 0 auto; min-height: 48px; padding: 0 14px; font-size: 16px; }
+  .stripes { inset: 0 var(--side, 250px) 0 0; flex-direction: row; }
+  .stripes p, .stripes .chip { left: 10px; bottom: 14px; transform: none; font-size: 30px; } .stripes .chip { left: 4px; bottom: 6px; padding: 8px 6px; } .stripes small { font-size: 12px; }
+  .screen .pill { flex: none; } .games { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @keyframes rise { from { transform: translateX(100%); } }
+}
 @media (prefers-reduced-motion: reduce) { .panel.rise { animation: none; } .bar i, .pill { transition: none; } }

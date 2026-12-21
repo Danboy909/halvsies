@@ -10,7 +10,7 @@ How to run it, what each file does and where the map data comes from are in [REA
 
 - **Daily maps**, the main game: five maps a day, split by land, people, airports, coal power and so on. 112 maps, 35 countries plus the world.
 - **More games**: daily snacks, daily countries, endless, rush, half time, half song.
-- **Sharing**: challenge links and a results picture.
+- **Sharing**: challenge links.
 - **Progress**: streaks, stats, snack packs that unlock.
 - **Optional server**: class rooms, "better than X% of players", and everyone's cuts laid over yours.
 
@@ -26,12 +26,14 @@ How to run it, what each file does and where the map data comes from are in [REA
 
 - Full play-throughs in Chrome at laptop (1280x860) and phone (375x667) sizes.
 - Challenge links, rooms and the crowd view against a local server with made-up players.
+- Sideways phone sizes in Chrome (660x280 to 930x370), with simulated touch.
+- Upright play on a real iPhone: fit and readability are fine.
 - Six server tests pass (`node --test`).
 
 ## Not tested
 
-- Safari, Firefox and real phones.
-- How the sound actually sounds.
+- Safari, Firefox and Android phones.
+- On a real iPhone, still to confirm: sound with silent mode on, swipes from the screen edge, the sideways layout.
 - Real players, so the scoring and difficulty are a best guess.
 
 ## Known limits
@@ -39,6 +41,7 @@ How to run it, what each file does and where the map data comes from are in [REA
 - Population figures are estimates. Power station data is from 2021.
 - The money map spreads each country's GDP by where its people live.
 - Alaska, Hawaii, Antarctica and far-off islands are left out.
+- iPhone browsers don't let web pages vibrate. Android ones do.
 - Scores are worked out in the browser, so a determined cheater could send a fake one.
 - Changing `splits.js`, or rebuilding `maps.js`, can change the daily puzzles, including today's.
 

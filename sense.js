@@ -1,6 +1,6 @@
 "use strict";
 /* Halving things you can't see: a stretch of time, or a tune. A round is shaped like a snack
-   and its answer like a cut, so scoring, results, pictures and challenge links all just work. */
+   and its answer like a cut, so scoring, results and challenge links all just work. */
 const E = .5, Q = 1; // eighth and quarter notes, in beats; n is semitones from middle C
 const TUNES = [ // all long out of copyright
   { label: "Ode to Joy", bpm: 150, notes: [[4,Q],[4,Q],[5,Q],[7,Q],[7,Q],[5,Q],[4,Q],[2,Q],[0,Q],[0,Q],[2,Q],[4,Q],[4,1.5],[2,E],[2,2]] },

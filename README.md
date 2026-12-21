@@ -10,7 +10,7 @@ Cut it exactly in half with one swipe. Start with a map, and split it by somethi
 - **Endless**: bad cuts drain the bar, cuts within 1.5% refill it. New tricks from the fourth snack, a boss every tenth.
 - **Rush**: 30 seconds. Cuts within 5% count, worse ones cost 2 seconds, clean ones give 1 back.
 - **Half time**, **Half song**: stop at exactly half of a stretch of time, or of a tune you just heard.
-- Challenge links, a results picture, stats, and packs: countries, animals, landmarks and letters are open, more food unlocks at daily streaks of 3, 7 and 14.
+- Challenge links, stats, and packs: countries, animals, landmarks and letters are open, more food unlocks at daily streaks of 3, 7 and 14.
 - With the server: class rooms "better than X% of players today", and everyone's cuts laid over each snack (needs five other players, and only after you finish).
 
 On a keyboard: left/right turn the knife, up/down move it (hold Shift for fine steps), Enter cuts.
@@ -48,7 +48,7 @@ Scores are worked out in the browser. The server rejects impossible ones and kee
 - `shapes.js`: countries, animals, landmarks, letters.
 - `sense.js`: Half time and Half song. The tunes are old enough to be out of copyright and are synthesised.
 - `game.js`: modes, scoring, input, animation. `store.js`: saved progress and stats. `screens.js`: stats, packs, room.
-- `share.js`: challenge links and the picture. `sound.js`: synthesised sounds. `online.js` and `server.js`: rooms.
+- `share.js`: challenge links and the results stripes. `sound.js`: synthesised sounds. `online.js` and `server.js`: rooms.
 
 ## Map data
 
