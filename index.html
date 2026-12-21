@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halvsies</title>
+<meta name="description" content="Split Egypt by people. Split the world by volcanoes. Five new maps a day, one cut each.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M14 2a14 14 0 0 0 0 28z' fill='%23ff5c39'/><path d='M18 2a14 14 0 0 1 0 28z' fill='%233d6bff'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M14 2a14 14 0 0 0 0 28z" fill="#ff5c39"/><path d="M18 2a14 14 0 0 1 0 28z" fill="#3d6bff"/></svg>
+    <h1>Halvsies</h1><span class="mode" id="mode"></span>
+    <nav>
+      <button class="round menu" id="toStats" type="button" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24"><path d="M5 19v-6M12 19V5M19 19v-9"/></svg></button>
+      <button class="round menu" id="toPacks" type="button" aria-label="Snack packs" title="Snack packs"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+      <button class="round menu" id="toRoom" type="button" aria-label="Class room" title="Class room" hidden><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-7 12-7 12 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5c2 .8 3 2.8 3 5.5"/></svg></button>
+      <button class="round" id="sound" type="button"></button>
+      <button class="round" id="close" type="button" aria-label="Back to start" title="Back to start"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </nav>
+  </header>
+  <section class="card" id="card">
+    <canvas id="board" tabindex="0" aria-label="Drag across the snack to cut it. Or use left and right arrows to turn the knife, up and down to move it, and Enter to cut."></canvas>
+    <div class="stripes" id="stripes" hidden></div>
+    <div class="hud" id="hud"></div>
+    <div class="goal" id="goal" aria-live="polite"></div>
+    <div class="panel" id="panel" aria-live="polite"></div>
+    <div class="screen" id="screen" hidden></div>
+  </section>
+</main>
+<script src="snacks.js"></script>
+<script src="countries.js"></script>
+<script src="shapes.js"></script>
+<script src="maps.js"></script>
+<script src="splits.js"></script>
+<script src="store.js"></script>
+<script src="sound.js"></script>
+<script src="share.js"></script>
+<script src="online.js"></script>
+<script src="screens.js"></script>
+<script src="sense.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
