@@ -2,16 +2,16 @@
 /* Optional server: serves the game and adds class rooms and "better than X%".
    No dependencies. Needs Node 24 or newer. Run: node server.js */
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");
-const { DatabaseSync } = require("node:sqlite");
+const { DatabaseSync } = require("node:sqlite"), vm = require("node:vm");
 
 const PAGES = { "/": "index.html", "/index.html": "index.html" };
-for (const f of ["style.css", "snacks.js", "countries.js", "shapes.js", "maps.js", "splits.js", "sense.js", "store.js", "sound.js", "share.js", "online.js", "screens.js", "game.js", "fonts/inter-tight.woff2"]) PAGES["/" + f] = f;
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2" };
+for (const f of ["style.css", "snacks.js", "countries.js", "shapes.js", "maps.js", "splits.js", "sense.js", "store.js", "i18n.js", "sound.js", "share.js", "online.js", "screens.js", "game.js", "fonts/inter-tight.woff2", "sw.js", "manifest.webmanifest", "assets/icon-180.png", "assets/icon-192.png", "assets/icon-512.png", "assets/preview.png"]) PAGES["/" + f] = f;
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 const HEADERS = {
   "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
   "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'self'; base-uri 'none'"
 };
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", ROOM_SIZE = 60, ROOMS_EACH = 5, CROWD_MIN = 5, WRITES_PER_HOUR = 600;
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", ROOM_SIZE = 60, ROOMS_EACH = 5, CROWD_MIN = 5, NATION_MIN = 10, WRITES_PER_HOUR = 600;
 // Players show as three letters and a snack, so there is no room for real names or most insults.
 const BLOCKED = new Set("ASS FAG FUK FUC FCK FUX KKK NIG NGR CUM TIT DIK DIC COK COC CNT KYS SEX JEW GAY PIS WTF STD".split(" "));
 const AVATARS = new Set(["cookie", "toast", "pizza", "donut", "banana", "watermelon", "pretzel", "cheese", "gingerbread", "egg", "icepop", "avocado"]);
@@ -20,10 +20,36 @@ class Refused extends Error { constructor(status, message) { super(message); thi
 const today = () => Math.floor((Date.now() - Date.UTC(2026, 11, 20)) / 864e5);
 const pointsFor = (off, game) => game === "maps" ? (off <= 1 ? 100 : Math.max(0, Math.round(100 - (off - 1) * 3))) : off <= .5 ? 100 : Math.max(0, Math.round(100 - (off - .5) * 8)); // same rule as store.js
 
-function createServer({ file = ":memory:", trustProxy = false } = {}) {
+/* Works a map score out again from where the cuts went, using the game's own files, so a made-up score is turned away.
+   (Someone could still work out a perfect cut with a program. Snacks are drawn by the browser and can't be checked here.) */
+const rules = vm.createContext({ atob, Path2D: class {}, document: { getElementById: () => null } }); const checked = new Map();
+for (const f of ["snacks.js", "countries.js", "shapes.js", "maps.js", "splits.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), rules);
+vm.runInContext(`function mapsOf(day) {
+  return mapSpecs(day).map(spec => {
+    const name = PLACES[spec.q.place] ?? spec.q.place, map = { edge: [...(spec.name === "world" ? WORLD : COUNTRIES[name]).matchAll(/(-?[\\d.]+)[ ,](-?[\\d.]+)/g)].map(m => [+m[1], +m[2]]) };
+    if (spec.q.d) map.data = unpack(spec.q);
+    else { // land: every point inside the outline counts once
+      const rings = COUNTRIES[name].split("M").slice(1).map(r => [...r.matchAll(/(-?[\\d.]+) (-?[\\d.]+)/g)].map(m => [+m[1], +m[2]])), h = 3; map.data = { xs: [], ys: [], ws: [], h };
+      for (let y = -238.5; y < 240; y += h) for (let x = -238.5; x < 240; x += h) {
+        let odd = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [c, d] = r[j]; if (b > y !== d > y && x < (c - a) * (y - b) / (d - b) + a) odd = !odd; }
+        if (odd) { map.data.xs.push(x); map.data.ys.push(y); map.data.ws.push(1); }
+      }
+    }
+    map.data.total = map.data.ws.reduce((a, b) => a + b, 0); map.loose = spec.q.d ? .1 : 1; return map;
+  });
+}
+var offsOf = (maps, lines) => maps.map((m, i) => { const [x, y, c] = lines[i][0], cut = lines[i].length === 1 && cutMap(m, { x, y, c }, 0); return cut ? cut.off : null; });`, rules);
+function offsFor(day, lines) {
+  if (!checked.has(day)) { if (checked.size > 3) checked.clear(); checked.set(day, rules.mapsOf(day)); } // around midnight, several days are in play at once
+  return rules.offsOf(checked.get(day), lines);
+}
+const honest = (day, lines, offs) => offsFor(day, lines).every((off, i) => off !== null && Math.abs(off - offs[i]) <= checked.get(day)[i].loose);
+
+function createServer({ file = ":memory:", trustProxy = false, checkMaps = true } = {}) {
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS results (day INTEGER, game TEXT, player TEXT, points INTEGER, offs TEXT, lines TEXT, PRIMARY KEY (day, game, player)) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS homes (player TEXT PRIMARY KEY, country TEXT) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS rooms (code TEXT PRIMARY KEY, owner TEXT, used INTEGER);
     CREATE TABLE IF NOT EXISTS members (id INTEGER PRIMARY KEY, code TEXT REFERENCES rooms ON DELETE CASCADE, player TEXT, initials TEXT, snack TEXT, UNIQUE (code, player));`);
   const q = Object.fromEntries(Object.entries({
@@ -36,10 +62,13 @@ function createServer({ file = ":memory:", trustProxy = false } = {}) {
     join: "INSERT INTO members (code, player, initials, snack) VALUES (?, ?, ?, ?) ON CONFLICT (code, player) DO UPDATE SET initials = excluded.initials, snack = excluded.snack",
     board: "SELECT m.id, m.player, m.initials, m.snack, s.points FROM members m LEFT JOIN results s ON s.player = m.player AND s.day = ? AND s.game = 'maps' WHERE m.code = ? ORDER BY s.points IS NULL, s.points DESC, m.id",
     leave: "DELETE FROM members WHERE code = ? AND player = ?", remove: "DELETE FROM members WHERE code = ? AND id = ? AND player <> ?",
+    setHome: "INSERT INTO homes VALUES (?, ?) ON CONFLICT (player) DO UPDATE SET country = excluded.country", noHome: "DELETE FROM homes WHERE player = ?",
+    nations: "SELECT h.country, avg(r.points) AS points, count(*) AS players FROM results r JOIN homes h ON h.player = r.player WHERE r.day = ? AND r.game = 'maps' GROUP BY h.country HAVING count(*) >= ? ORDER BY points DESC, players DESC LIMIT 250",
+    oldHomes: "DELETE FROM homes WHERE player NOT IN (SELECT player FROM results)",
     oldScores: "DELETE FROM results WHERE day < ?", oldRooms: "DELETE FROM rooms WHERE used < ? OR code NOT IN (SELECT code FROM members)"
   }).map(([k, sql]) => [k, db.prepare(sql)]));
 
-  const clean = () => { q.oldScores.run(today() - 30); q.oldRooms.run(today() - 90); };
+  const clean = () => { q.oldScores.run(today() - 30); q.oldRooms.run(today() - 90); q.oldHomes.run(); };
   clean();
   const writes = new Map();
   const daily = setInterval(clean, 864e5), hourly = setInterval(() => writes.clear(), 36e5);
@@ -81,6 +110,7 @@ function createServer({ file = ":memory:", trustProxy = false } = {}) {
     score(b) {
       const player = identity(b), day = dayOf(b), game = gameOf(b), lines = linesOf(b);
       if (!Array.isArray(b.offs) || b.offs.length !== 5 || !b.offs.every(o => typeof o === "number" && o >= 0 && o <= 100)) throw new Refused(400, "Bad request.");
+      if (game === "maps" && checkMaps && !honest(day, lines, b.offs)) throw new Refused(400, "Bad request.");
       q.addScore.run(day, game, player, b.offs.reduce((t, o) => t + pointsFor(o, game), 0), JSON.stringify(b.offs), JSON.stringify(lines));
       const { points } = q.score.get(day, game, player), { others, beaten } = q.rank.get(points, day, game, player);
       return { others, percent: others ? Math.round(beaten / others * 100) : null };
@@ -91,6 +121,12 @@ function createServer({ file = ":memory:", trustProxy = false } = {}) {
       const rows = q.crowd.all(day, game, player).map(r => ({ offs: JSON.parse(r.offs), lines: JSON.parse(r.lines) }));
       if (rows.length < CROWD_MIN) throw new Refused(404, "Not enough players yet.");
       return { players: rows.length, rounds: [0, 1, 2, 3, 4].map(i => ({ average: rows.reduce((t, r) => t + r.offs[i], 0) / rows.length, cuts: rows.map(r => r.lines[i]) })) };
+    },
+    nations(b) { // today's average map score by country, for people who chose to say theirs
+      const player = identity(b), day = dayOf(b), country = b.country ?? "";
+      if (typeof country !== "string" || !/^([A-Z]{2})?$/.test(country)) throw new Refused(400, "Bad request.");
+      if (country) q.setHome.run(player, country); else q.noHome.run(player);
+      return { needed: NATION_MIN, rows: q.nations.all(day, NATION_MIN) };
     },
     create(b) {
       const player = identity(b), who = profile(b), day = dayOf(b);
@@ -147,4 +183,4 @@ if (require.main === module) {
   fs.mkdirSync(dir, { recursive: true });
   createServer({ file: path.join(dir, "halvsies.db"), trustProxy: process.env.TRUST_PROXY === "1" }).listen(port, host, () => console.log(`Halvsies is on http://${host}:${port}`));
 }
-module.exports = { createServer, today };
+module.exports = { createServer, today, offsFor };

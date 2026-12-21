@@ -11,7 +11,9 @@ Cut it exactly in half with one swipe. Start with a map, and split it by somethi
 - **Rush**: 30 seconds. Cuts within 5% count, worse ones cost 2 seconds, clean ones give 1 back.
 - **Half time**, **Half song**: stop at exactly half of a stretch of time, or of a tune you just heard.
 - Challenge links, stats, and packs: countries, animals, landmarks and letters are open, more food unlocks at daily streaks of 3, 7 and 14.
-- With the server: class rooms "better than X% of players today", and everyone's cuts laid over each snack (needs five other players, and only after you finish).
+- In English, Spanish, Portuguese and French. It follows the browser's language; More games has a switch.
+- Can be added to a phone's home screen, and works offline after the first visit.
+- With the server: a table of countries, class rooms, "better than X% of players today", and everyone's cuts laid over each snack (needs five other players, and only after you finish).
 
 On a keyboard: left/right turn the knife, up/down move it (hold Shift for fine steps), Enter cuts.
 
@@ -36,9 +38,9 @@ node --test           # server tests
 
 ## What the server keeps
 
-A hashed random id per browser, daily scores and where each cut went (deleted after 30 days), and each room member's three letters and snack (rooms are deleted after 90 unused days). No names, emails or accounts.
+A hashed random id per browser, the country a player picks (only if they pick one), daily scores and where each cut went (deleted after 30 days), and each room member's three letters and snack (rooms are deleted after 90 unused days). No names, emails or accounts.
 
-Scores are worked out in the browser. The server rejects impossible ones and keeps only the first of the day, but someone who knows how could still send a made-up score. The person who made a room can remove players.
+Scores are worked out in the browser. For the daily maps the server works the score out again from where the cuts went and refuses made-up ones, but someone who knows how could still have a program find a perfect cut. Snack and country scores can't be checked. The person who made a room can remove players.
 
 ## Files
 
@@ -48,11 +50,14 @@ Scores are worked out in the browser. The server rejects impossible ones and kee
 - `shapes.js`: countries, animals, landmarks, letters.
 - `sense.js`: Half time and Half song. The tunes are old enough to be out of copyright and are synthesised.
 - `game.js`: modes, scoring, input, animation. `store.js`: saved progress and stats. `screens.js`: stats, packs, room.
+- `i18n.js`: the translations. New text needs a row here, or it stays in English.
+- `sw.js`: offline play. A new file has to be added to its list, and to the one in `server.js`.
+- `Dockerfile`: for hosts that run containers.
 - `share.js`: challenge links and the results stripes. `sound.js`: synthesised sounds. `online.js` and `server.js`: rooms.
 
 ## Map data
 
-112 maps: 35 countries by people and by what they have enough of (airports, earthquakes, volcanoes, World Heritage sites, power), plus the world. Every map is equal-area. Alaska, Hawaii, Antarctica and far-off islands are left out.
+178 maps: 72 countries by people and by what they have enough of (airports, earthquakes, volcanoes, World Heritage sites, power), plus the world. Every map is equal-area. Alaska, Hawaii, Antarctica and far-off islands are left out. India, Pakistan, China, Ukraine, Russia, Morocco, Israel and Palestine have no map of their own yet, because their borders are disputed and any outline takes a side.
 
 | What | Source | Licence |
 |---|---|---|
@@ -68,4 +73,8 @@ Scores are worked out in the browser. The server rejects impossible ones and kee
 
 The CC BY sources must stay credited. The game does that under More games, "Where the map numbers come from".
 
-To rebuild: `tools/get-data.sh` downloads the sources (several hundred MB), then `tools/make-maps.mjs` writes both files. The notes at the top of each say what they need.
+To rebuild: `tools/get-data.sh` downloads the sources (several hundred MB), then `tools/make-maps.mjs` writes both files. The notes at the top of each say what they need, and how to add countries without changing past or present dailies.
+
+## Moving to another address
+
+Change the two full addresses in `index.html` (the link preview needs them). Streaks and scores are saved per address, so players start again after a move.

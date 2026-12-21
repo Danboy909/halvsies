@@ -19,6 +19,7 @@ async function findServer() {
   if (!online) return;
   try { const r = await fetch("api/health", { signal: AbortSignal.timeout(4000) }); hasServer = r.ok && (await r.json()).halvsies === true; } catch { /* plain static host */ }
 }
+if (online && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); // offline play
 const short = v => Math.round(v * 1e4) / 1e4;
 async function sendDaily(cuts, set) { // safe to repeat: the server keeps the first score
   if (!hasServer) return null;

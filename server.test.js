@@ -1,10 +1,10 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
-const { createServer, today } = require("./server.js");
+const { createServer, today, offsFor } = require("./server.js");
 
 const A = "a".repeat(32), B = "b".repeat(32), C = "c".repeat(32), day = today();
-let base, server;
-test.before(async () => { server = createServer(); await new Promise(r => server.listen(0, "127.0.0.1", r)); base = `http://127.0.0.1:${server.address().port}`; });
+let base, server; // scores here are made up, so the map check is off; it has its own test at the end
+test.before(async () => { server = createServer({ checkMaps: false }); await new Promise(r => server.listen(0, "127.0.0.1", r)); base = `http://127.0.0.1:${server.address().port}`; });
 test.after(() => server.close());
 const L = Array(5).fill([[1, 0, 0]]), play = { game: "maps", lines: L };
 const post = async (name, body) => { const r = await fetch(`${base}/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(name === "score" ? { ...play, ...body } : body) }); return [r.status, await r.json()]; };
@@ -53,4 +53,21 @@ test("the crowd shows only after playing, needs five others, and keeps games apa
 test("each game is scored by its own rule", async () => {
   const token = "d".repeat(32), offs = [10.5, 0, 0, 0, 0], see = async game => { await post("score", { token, day, game, offs }); return (await post("score", { token, day, game, offs })); };
   assert.equal((await see("maps"))[0], 200); assert.equal((await see("daily"))[0], 200);
+});
+test("a made-up map score is refused, a real one counts, and countries are ranked", async () => {
+  const real = createServer(); await new Promise(r => real.listen(0, "127.0.0.1", r));
+  const at = `http://127.0.0.1:${real.address().port}/api/`, ask = async (name, body) => { const r = await fetch(at + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return [r.status, await r.json()]; };
+  try {
+    const offs = offsFor(day, L), id = i => i.toString(16).padStart(32, "0");
+    assert.equal((await ask("score", { token: A, day, game: "maps", lines: L, offs: [0, 0, 0, 0, 0] }))[0], 400);
+    for (let i = 1; i <= 10; i++) {
+      assert.equal((await ask("score", { token: id(i), day, game: "maps", lines: L, offs }))[0], 200);
+      const [, table] = await ask("nations", { token: id(i), day, country: "BR" });
+      assert.equal(table.rows.length, i < 10 ? 0 : 1, "a country needs ten players");
+    }
+    const [, table] = await ask("nations", { token: id(1), day, country: "BR" });
+    assert.equal(table.rows[0].country, "BR"); assert.equal(table.rows[0].players, 10);
+    assert.equal((await ask("nations", { token: id(1), day, country: "" }))[1].rows.length, 0, "saying nobody takes you out");
+    assert.equal((await ask("nations", { token: id(1), day, country: "<b>" }))[0], 400);
+  } finally { real.close(); }
 });

@@ -8,11 +8,13 @@ How to run it, what each file does and where the map data comes from are in [REA
 
 ## Done
 
-- **Daily maps**, the main game: five maps a day, split by land, people, airports, coal power and so on. 112 maps, 35 countries plus the world.
+- **Daily maps**, the main game: five maps a day, split by land, people, airports, coal power and so on. 178 maps, 72 countries plus the world. The 37 newest countries join from daily 3 (23 December 2026).
 - **More games**: daily snacks, daily countries, endless, rush, half time, half song.
 - **Sharing**: challenge links.
 - **Progress**: streaks, stats, snack packs that unlock.
-- **Optional server**: class rooms, "better than X% of players", and everyone's cuts laid over yours.
+- **Languages**: English, Spanish, Portuguese, French.
+- **Link preview, home-screen app, offline play**.
+- **Optional server**: country table, checked map scores, class rooms, "better than X% of players", and everyone's cuts laid over yours.
 
 ## Decisions so far
 
@@ -28,12 +30,17 @@ How to run it, what each file does and where the map data comes from are in [REA
 - Challenge links, rooms and the crowd view against a local server with made-up players.
 - Sideways phone sizes in Chrome (660x280 to 930x370), with simulated touch.
 - Upright play on a real iPhone: fit and readability are fine.
-- Six server tests pass (`node --test`).
+- Every screen in Spanish, Portuguese and French, for leftover English.
+- The server and the browser agree on map scores (40 cuts over 8 days).
+- Offline play in Chrome.
+- Seven server tests pass (`node --test`).
 
 ## Not tested
 
 - Safari, Firefox and Android phones.
 - On a real iPhone, still to confirm: sound with silent mode on, swipes from the screen edge, the sideways layout.
+- The translations have not been read by native speakers.
+- The Dockerfile has not been built, and the link preview has not been seen in a real chat app.
 - Real players, so the scoring and difficulty are a best guess.
 
 ## Known limits
@@ -42,11 +49,14 @@ How to run it, what each file does and where the map data comes from are in [REA
 - The money map spreads each country's GDP by where its people live.
 - Alaska, Hawaii, Antarctica and far-off islands are left out.
 - iPhone browsers don't let web pages vibrate. Android ones do.
-- Scores are worked out in the browser, so a determined cheater could send a fake one.
+- Countries with disputed borders (India, Pakistan, China, Ukraine, Russia, Morocco, Israel, Palestine) have no map yet. How to draw them is still to be decided.
+- Scores are worked out in the browser. The server checks map scores, not the other games.
 - Changing `splits.js`, or rebuilding `maps.js`, can change the daily puzzles, including today's.
 
 ## Next
 
 1. Try it on a real phone and in Safari, with the sound on.
 2. Send it to a few friends, then adjust scoring and questions from what they say.
-3. If people want to compete, add the server for rooms and percentages. It needs a host that runs Node 24 and has a disk that persists.
+3. Get a domain before sharing widely: streaks are saved per address.
+4. Add cookie-free visitor counts. Needs an account with a counter service.
+5. If people want to compete, add the server for the country table, rooms and percentages. It needs a host that runs Node 24 and has a disk that persists.

@@ -17,15 +17,15 @@ function readChallenge() {
   }
   return Object.hasOwn(PACKS, m[6]) ? { kind: m[4] === "e" ? "endless" : "rush", seed: m[5], pack: m[6], score: Number(m[7]) } : null;
 }
-const title = () => `Halvsies${{ maps: "", daily: " Snacks", world: " Countries", time: " Half time", song: " Half song" }[game.set]}${game.set in DAILY_KEYS ? ` ${game.id}` : ""}`;
+const title = () => `Halvsies${tr({ maps: "", daily: " Snacks", world: " Countries", time: " Half time", song: " Half song" }[game.set])}${game.set in DAILY_KEYS ? ` ${game.id}` : ""}`;
 function shareText() {
   const five = isFive();
   const code = five ? `${game.set[0]}.${game.id}.${game.cuts.map(c => pointsFor(c)).join("-")}` : `${game.mode[0]}.${game.seed}.${game.pack}.${game.count}`;
-  const link = online ? `\nBeat me: ${location.origin}${location.pathname}#vs=${code}` : "";
+  const link = online ? `\n${tr(`Beat me: ${location.origin}${location.pathname}#vs=${code}`)}` : "";
   if (five) return `${title()}: ${sum(game.cuts)}/500\n${game.cuts.map(c => ["🟩", "🟨", "🟧", "🟥"][grade(c)]).join("")}${link}`;
-  return (game.mode === "rush" ? `I cut ${plural(game.count, "snack")} in a 30 second Halvsies rush.` : `I lasted ${plural(game.count, "snack")} in Halvsies.`) + (link || " Beat that.");
+  return tr(game.mode === "rush" ? `I cut ${plural(game.count, "snack")} in a 30 second Halvsies rush.` : `I lasted ${plural(game.count, "snack")} in Halvsies.`) + (link || tr(" Beat that."));
 }
-function flash(b, text) { const was = b.textContent; b.textContent = text; b.disabled = true; setTimeout(() => { b.textContent = was; b.disabled = false; }, 1500); }
+function flash(b, text) { const was = b.textContent; b.textContent = tr(text); b.disabled = true; setTimeout(() => { b.textContent = was; b.disabled = false; }, 1500); }
 async function challenge(b) { // the device's own share menu; browsers without one, or without https, copy instead
   const text = shareText();
   if (navigator.share) { try { return await navigator.share({ text }); } catch (e) { if (e.name === "AbortError") return; /* closed the menu */ } }

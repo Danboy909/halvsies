@@ -1,5 +1,5 @@
 #!/bin/sh
-# Downloads the open data behind the maps into ./data (about 400 MB). Needs curl. Then run make-maps.mjs.
+# Downloads the open data behind the maps into ./data (about 500 MB). Needs curl. Then run make-maps.mjs.
 set -eu
 mkdir -p data/pop data/pts; cd data
 get() { curl -sfL --retry 2 -o "$2" "$1" || { echo "Failed: $1" >&2; exit 1; }; }
@@ -14,5 +14,6 @@ for y in 1976 1981 1986 1991 1996 2001 2006 2011 2016 2021; do
   get "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=$y-01-01&endtime=$((y + 5))-01-01&minmagnitude=5" pts/quake$y.csv; done
 curl -sf -G https://query.wikidata.org/sparql -H 'Accept: text/csv' -A 'map-data-script/1.0' -o pts/heritage.csv --data-urlencode \
   'query=SELECT ?id (SAMPLE(?c) AS ?where) WHERE { ?s wdt:P757 ?id; wdt:P625 ?c. FILTER(REGEX(?id,"^[0-9]+(bis|ter|quater|quinquies)?$")) } GROUP BY ?id'
-for c in ita fra esp prt deu pol gbr irl isl nor swe fin grc tur egy ken nga zaf mdg tha vnm jpn kor idn aus nzl can usa mex cub col per bra chl arg; do
+for c in ita fra esp prt deu pol gbr irl isl nor swe fin grc tur egy ken nga zaf mdg tha vnm jpn kor idn aus nzl can usa mex cub col per bra chl arg \
+  nld bel che aut cze hun rou bgr hrv dnk bgd phl mys lka mng kaz khm sau irn irq eth gha tza uga sen dza tun cod ago zwe ecu bol ury cri dom jam pry; do
   C=$(echo $c | tr a-z A-Z); get "https://data.worldpop.org/GIS/Population/Global_2000_2020_1km_UNadj/2020/$C/${c}_ppp_2020_1km_Aggregated_UNadj.tif" pop/$c.tif; done

@@ -14,7 +14,7 @@ const now = () => performance.now();
 /* ---------- which snack comes next ---------- */
 function dailySpecs(day, set) {
   if (set === "maps") return mapSpecs(day);
-  const world = set === "world", key = (world ? "world" : "day") + day, rng = rngFrom(key), names = shuffled(PACKS[world ? "world" : "classic"].snacks, rng);
+  const world = set === "world", key = (world ? "world" : "day") + day, rng = rngFrom(key), names = shuffled(PACKS[world ? "world" : "classic"].snacks.filter(n => !(joined[n] > day)), rng); // new countries wait for their day
   return Array.from({ length: DAILY_ROUNDS }, (_, i) => {
     const kind = i === 4 ? ["uneven", "thirds", "double", "vanish"][Math.floor(rng() * 4)] : "half";
     return { kind, name: names[i], other: names[i + 1], bites: world ? 0 : [1, 2, 3, 2, 2][i], angle: world ? 0 : kind === "double" ? (rng() - .5) * .8 : rng() * TAU, spin: i === 3 ? .35 : 0,
@@ -198,18 +198,23 @@ function panel(points, outOf, title, detail, list) {
 }
 const ICON = on => `<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13l-4.5 4z"/><path d="${on ? "M15.5 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"}"/></svg>`;
 /* Going back, which on a phone is a swipe from the edge, leads to the start screen and not off the site. */
+let steppingBack = false; // history.back() takes a moment, and asking twice would leave the site
 function keepPlace() {
+  if (steppingBack) return;
   const away = game.mode !== "home", marked = !!history.state?.away;
-  if (away && !marked) history.pushState({ away }, ""); else if (!away && marked) history.back();
+  if (away && !marked) history.pushState({ away }, ""); else if (!away && marked) { steppingBack = true; history.back(); }
 }
-addEventListener("popstate", () => { if (!history.state?.away && game.mode !== "home") home(); });
+addEventListener("popstate", () => {
+  if (steppingBack) { steppingBack = false; return keepPlace(); }
+  if (!history.state?.away && game.mode !== "home") home();
+});
 function render() {
   keepPlace();
   const { mode } = game, results = isFive() && phase === OVER, crowd = phase === CROWD, showing = phase === CUT || phase === OVER;
-  $("mode").textContent = ({ daily: isFive() && label(), sense: isFive() && label(), duel: isFive() && label(), endless: "Endless", rush: "Rush", screen: game.name })[mode] || "";
+  $("mode").textContent = tr(({ daily: isFive() && label(), sense: isFive() && label(), duel: isFive() && label(), endless: "Endless", rush: "Rush", screen: game.name })[mode] || "");
   $("close").hidden = mode === "home";
   document.querySelectorAll(".menu").forEach(b => { b.hidden = mode !== "home" || b.id === "toRoom" && !hasServer; });
-  $("sound").setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on"); $("sound").title = $("sound").getAttribute("aria-label"); $("sound").innerHTML = ICON(soundOn);
+  $("sound").setAttribute("aria-label", tr(soundOn ? "Turn sound off" : "Turn sound on")); $("sound").title = $("sound").getAttribute("aria-label"); $("sound").innerHTML = ICON(soundOn);
 
   const colors = snack ? cardOf(snack) : ["#ffdf66"], hot = Math.min(phase === REVEAL ? 0 : game.run ?? 0, 5);
   card.classList.toggle("facts", isFive() && game.set === "maps");
@@ -228,14 +233,14 @@ function render() {
     } else {
       const left = el("div", "", mode === "rush" ? `${game.count} cut` : snack.boss ? "Boss" : `Snack ${game.dealt}`), bar = el("div", "bar"), fill = el("i");
       fill.style.width = `${mode === "rush" ? 100 : game.room / FULL_BAR * 100}%`; fill.id = "fill"; bar.append(fill); left.append(bar);
-      if (mode === "endless") { bar.setAttribute("role", "meter"); bar.setAttribute("aria-label", "Room for error"); bar.setAttribute("aria-valuenow", Math.round(game.room / FULL_BAR * 100)); }
+      if (mode === "endless") { bar.setAttribute("role", "meter"); bar.setAttribute("aria-label", tr("Room for error")); bar.setAttribute("aria-valuenow", Math.round(game.room / FULL_BAR * 100)); }
       $("hud").replaceChildren(left, game.rival ? right("Beat ", game.rival.score) : right("Best ", Math.max(game.best, game.count)));
     }
   }
 
   if (mode !== "home" && mode !== "screen" && (phase === AIM || mode === "rush" && phase === REVEAL)) {
     const [big, small] = goal(), b = el("b", "", big); if (mode === "rush") b.id = "clock";
-    $("goal").replaceChildren(b, missed ? snack.kind === "thirds" && firstLine ? "Missed. Make three pieces" : snack.kind === "double" ? "Missed. Go through both snacks" : `Missed. Drag right across the ${snack.kind === "map" ? "map" : "snack"}` : small);
+    $("goal").replaceChildren(b, tr(missed ? snack.kind === "thirds" && firstLine ? "Missed. Make three pieces" : snack.kind === "double" ? "Missed. Go through both snacks" : `Missed. Drag right across the ${snack.kind === "map" ? "map" : "snack"}` : small));
   } else $("goal").replaceChildren();
 
   if (mode === "home" && invite) {
@@ -251,7 +256,7 @@ function render() {
     const t = sum(game.cuts), title = game.rival ? versus(t) : game.unlocked ? `${game.unlocked.name} pack unlocked.` : t >= 425 ? game.set === "maps" ? "You know your world." : "Seriously sharp." : t >= 300 ? "Solid work." : game.set === "maps" ? "The world is lopsided." : game.set in SENSES ? "Trust your gut less." : "Bring a ruler tomorrow.";
     const rank = game.rank?.others >= 5 && game.rank.percent >= 10 ? `Better than ${game.rank.percent}% of players today.` : "";
     panel(t, "/500", title, game.rival ? rank || `They got ${game.rival.score} on the same five.` : mode === "sense" ? (t > (game.best ?? -1) ? "Your best so far." : `Your best is ${game.best}.`) : rank || `${plural(streakNow(), "day")} streak. ${untilTomorrow()}`,
-      [...mode === "sense" ? [["Play again", () => startSense(game.set)]] : [], ["Share", challenge], ...game.rank?.others >= 5 ? [["Everyone", showCrowd]] : []]);
+      [...mode === "sense" ? [["Play again", () => startSense(game.set)]] : [], ["Share", challenge], ...game.rank?.others >= 5 ? [["Everyone", showCrowd]] : [], ...hasServer && game.set === "maps" ? [["Countries", showNations]] : []]);
   } else if (crowd) {
     const { average } = game.crowd.rounds[game.look], { off } = game.cuts[game.look], name = SNACKS[game.specs[game.look].name].label;
     panel(null, "", off < average ? "You beat the crowd." : "The crowd beat you.", `The white line is you. You missed by ${off.toFixed(1)}%, everyone else by ${average.toFixed(1)}% on average.`,
@@ -276,8 +281,8 @@ function showFive() { // each round becomes a stripe
   $("stripes").replaceChildren(...game.cuts.map((c, i) => {
     const { kind, target, name, other, label: words, q } = game.specs[i], place = q ? `${q.place}, ${q.by}` : SNACKS[name].label && [SNACKS[name].label, kind === "double" && SNACKS[other].label].filter(Boolean).join(" + "), small = el("small", "", game.rival ? `Them: ${game.rival.points[i]}` : c.shares.filter(s => s >= .5).map(s => s.toFixed(1)).join(" / "));
     const goal = { uneven: `Goal ${target} / ${100 - target}`, thirds: "Goal: thirds", double: "Two in one cut", vanish: "From memory", time: `Half of ${words}`, song: words }[kind];
-    if (place) small.append(el("br"), place);
-    if (goal) small.append(el("br"), goal);
+    if (place) small.append(el("br"), tr(place));
+    if (goal) small.append(el("br"), tr(goal));
     const score = el("p", "", String(pointsFor(c)), small), look = isSense(game.specs[i]) && game.specs[i].card;
     if (look && c.off > 14) { score.className = "chip"; score.style.background = look[1]; } // keep the score readable over the black
     return el("div", "", el("canvas"), score);
@@ -382,14 +387,14 @@ function paintShares(line, u) { // each share goes in the corner deepest inside 
   for (const side of [0, 1]) {
     const depth = ([cx, cy, extra]) => ((cx - x) * line.x + (cy - y) * line.y - line.c * s) * (side ? 1 : -1) + extra;
     const best = corners.reduce((a, b) => depth(b) > depth(a) ? b : a);
-    ctx.textAlign = best[0] === edge ? "left" : "right"; ctx.fillText((cut.shares[side] * u).toFixed(1) + "%", best[0], best[1]);
+    ctx.textAlign = best[0] === edge ? "left" : "right"; ctx.fillText(tr((cut.shares[side] * u).toFixed(1) + "%"), best[0], best[1]);
   }
 }
 function paintTags(u) { // thirds and doubles: a label on each piece
   ctx.font = '700 25px "Inter Tight", sans-serif'; ctx.letterSpacing = "-.5px"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const cos = Math.cos(cut.angle), sin = Math.sin(cut.angle);
   for (const t of cut.tags) {
-    const text = t.values.map(v => (v * u).toFixed(1)).join(" / ") + (t.values.length > 1 ? "" : "%"), x = t.x * cos - t.y * sin, y = t.x * sin + t.y * cos + (t.values.length > 1 ? 160 : 0), w = ctx.measureText(text).width + 26;
+    const text = tr(t.values.map(v => (v * u).toFixed(1)).join(" / ") + (t.values.length > 1 ? "" : "%")), x = t.x * cos - t.y * sin, y = t.x * sin + t.y * cos + (t.values.length > 1 ? 160 : 0), w = ctx.measureText(text).width + 26;
     ctx.fillStyle = "#111"; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 20, w, 40, 20); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(text, x, y + 1);
   }
   ctx.textBaseline = "alphabetic";
@@ -402,7 +407,7 @@ function paintRound(colors, since, u, age) { // half time and half song
     ctx.fillStyle = colors[1]; ctx.fillRect(w, 0, view.w - w, view.h);
     if (since > 0) { // the black strip sits near the middle, so the numbers keep to the outer corners
       const size = w < 700 ? 32 : 46; ctx.font = `700 ${size}px "Inter Tight", sans-serif`; ctx.letterSpacing = "-1.5px"; ctx.fillStyle = "#111";
-      [["left", view.edge, 0], ["right", w - view.edge, 1]].forEach(([align, at, i]) => { if (cut.shares[i] < (w < 700 ? 32 : 17)) return; ctx.textAlign = align; ctx.fillText((cut.shares[i] * ease(u)).toFixed(1) + "%", at, floor - 30); });
+      [["left", view.edge, 0], ["right", w - view.edge, 1]].forEach(([align, at, i]) => { if (cut.shares[i] < (w < 700 ? 32 : 17)) return; ctx.textAlign = align; ctx.fillText(tr((cut.shares[i] * ease(u)).toFixed(1) + "%"), at, floor - 30); });
     }
     return;
   }
@@ -415,7 +420,7 @@ function frame(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t;
   if (game.mode === "rush" && phase !== OVER) {
     const left = game.ends === null ? RUSH_MS : Math.max(0, game.ends - now());
-    if ($("clock")) $("clock").textContent = (left / 1000).toFixed(1);
+    if ($("clock")) $("clock").textContent = tr((left / 1000).toFixed(1));
     if ($("fill")) $("fill").style.width = `${Math.min(100, left / RUSH_MS * 100)}%`;
     if (!left) endRush();
   }
@@ -454,9 +459,12 @@ function frame(t) {
   if (cut && since > 0) { if (cut.tags.length) paintTags(ease(u)); else paintShares(lines[0], ease(u)); }
 }
 
+function labelPage() { // the labels written in index.html
+  document.querySelectorAll("nav [aria-label], #board").forEach(b => { const en = b.dataset.en ??= b.getAttribute("aria-label"); if (b.id !== "sound") { b.setAttribute("aria-label", tr(en)); if (b.title) b.title = tr(en); } });
+}
 function checkInvite() { const c = readChallenge(); if (c) { invite = c; home(); } }
 addEventListener("hashchange", checkInvite);
 document.fonts.load('800 200px "Inter Tight"').catch(() => {}).then(() => {
-  home(); checkInvite(); resize(); requestAnimationFrame(frame);
+  labelPage(); home(); checkInvite(); resize(); requestAnimationFrame(frame);
   findServer().then(() => { if (game.mode === "home" && phase === AIM) render(); });
 });

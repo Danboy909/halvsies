@@ -1,8 +1,11 @@
 /* Builds countries.js (outlines) and maps.js (what is where, plus the facts).
    In an empty folder: npm i world-atlas@2.0.2 topojson-client@3.1.0 d3-geo@3.1.1 geotiff@2.1.3 h3-js@4.1.0
    then: sh get-data.sh && node make-maps.mjs <output folder>
+   To add countries later: put them at the end of LATER, then: node make-maps.mjs <game folder> --add <day number they join the dailies>
+   That builds only what the game doesn't have yet and leaves every older map as it is, so past and present dailies don't change.
+   Left out on purpose, because their borders are disputed and any outline takes a side: India, Pakistan, China, Ukraine, Russia, Morocco, Israel and Palestine.
    Every projection is equal-area. Far-off islands are left out of country maps. */
-import fs from "node:fs"; import { createRequire } from "node:module"; import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs"; import { createRequire } from "node:module"; import { DatabaseSync } from "node:sqlite"; import vm from "node:vm";
 const require = createRequire(process.cwd() + "/"), load = async n => import(require.resolve(n));
 const { feature } = require("topojson-client"), { cellToLatLng } = require("h3-js"), { fromFile } = require("geotiff");
 const d3 = await load("d3-geo"), OUT = process.argv[2] ?? ".", read = f => fs.readFileSync("data/pts/" + f, "utf8");
@@ -10,6 +13,14 @@ const atlas = require("world-atlas/countries-50m.json"), features = feature(atla
 
 /* name in the atlas: [name in the game, code, how far islands may be from the mainland (radians)] */
 const WANTED = { Italy: ["Italy", "ita"], France: ["France", "fra"], Spain: ["Spain", "esp"], Portugal: ["Portugal", "prt", .1], Germany: ["Germany", "deu"], Poland: ["Poland", "pol"], "United Kingdom": ["the UK", "gbr"], Ireland: ["Ireland", "irl"], Iceland: ["Iceland", "isl"], Norway: ["Norway", "nor", .12], Sweden: ["Sweden", "swe"], Finland: ["Finland", "fin"], Greece: ["Greece", "grc"], Turkey: ["Turkey", "tur"], Egypt: ["Egypt", "egy"], Kenya: ["Kenya", "ken"], Nigeria: ["Nigeria", "nga"], "South Africa": ["South Africa", "zaf"], Madagascar: ["Madagascar", "mdg"], Thailand: ["Thailand", "tha"], Vietnam: ["Vietnam", "vnm"], Japan: ["Japan", "jpn", .22], "South Korea": ["South Korea", "kor", .03], Indonesia: ["Indonesia", "idn", .5], Australia: ["Australia", "aus"], "New Zealand": ["New Zealand", "nzl", .13], Canada: ["Canada", "can", .6], "United States of America": ["the USA", "usa"], Mexico: ["Mexico", "mex"], Cuba: ["Cuba", "cub"], Colombia: ["Colombia", "col"], Peru: ["Peru", "per"], Brazil: ["Brazil", "bra"], Chile: ["Chile", "chl"], Argentina: ["Argentina", "arg"] };
+const LATER = { Netherlands: ["the Netherlands", "nld"], Belgium: ["Belgium", "bel"], Switzerland: ["Switzerland", "che"], Austria: ["Austria", "aut"], Czechia: ["Czechia", "cze"], Hungary: ["Hungary", "hun"], Romania: ["Romania", "rou"], Bulgaria: ["Bulgaria", "bgr"], Croatia: ["Croatia", "hrv"], Denmark: ["Denmark", "dnk"], Bangladesh: ["Bangladesh", "bgd"], Philippines: ["the Philippines", "phl"], Malaysia: ["Malaysia", "mys", .4], "Sri Lanka": ["Sri Lanka", "lka"], Mongolia: ["Mongolia", "mng"], Kazakhstan: ["Kazakhstan", "kaz"], Cambodia: ["Cambodia", "khm"], "Saudi Arabia": ["Saudi Arabia", "sau"], Iran: ["Iran", "irn"], Iraq: ["Iraq", "irq"], Ethiopia: ["Ethiopia", "eth"], Ghana: ["Ghana", "gha"], Tanzania: ["Tanzania", "tza"], Uganda: ["Uganda", "uga"], Senegal: ["Senegal", "sen"], Algeria: ["Algeria", "dza"], Tunisia: ["Tunisia", "tun"], "Dem. Rep. Congo": ["DR Congo", "cod"], Angola: ["Angola", "ago"], Zimbabwe: ["Zimbabwe", "zwe"], Ecuador: ["Ecuador", "ecu", .1], Bolivia: ["Bolivia", "bol"], Uruguay: ["Uruguay", "ury"], "Costa Rica": ["Costa Rica", "cri", .05], "Dominican Rep.": ["the Dominican Republic", "dom"], Jamaica: ["Jamaica", "jam"], Paraguay: ["Paraguay", "pry"] };
+const adding = process.argv[3] === "--add" ? Number(process.argv[4]) : null, before = {};
+if (adding !== null) {
+  if (!Number.isInteger(adding)) throw new Error("--add needs a day number");
+  const c = vm.createContext({}); for (const f of ["countries.js", "maps.js"]) vm.runInContext(fs.readFileSync(`${OUT}/${f}`, "utf8"), c);
+  Object.assign(before, JSON.parse(vm.runInContext("JSON.stringify({ COUNTRIES, MAPS, WORLD })", c)));
+}
+const everyone = Object.entries({ ...WANTED, ...LATER }), wanted = Object.fromEntries(everyone.filter(([, [n]]) => !before.COUNTRIES || !(n in before.COUNTRIES)));
 
 /* ---------- outlines ---------- */
 function thin(pts, eps) { // Douglas-Peucker
@@ -36,9 +47,9 @@ function outline(f, reach = .2) {
   return { project, at, km2, kmPerUnit: 6371 / (1e4 * s), rings, d: rings.map(thinRing).filter(r => r.length > 3).map(r => "M" + r.slice(0, -1).map(p => p.map(v => +v.toFixed(1)).join(" ")).join("L") + "Z").join("") };
 }
 const countries = {};
-for (const f of features) if (WANTED[f.properties.name]) { const [name, code, reach] = WANTED[f.properties.name]; countries[code] = { name, ...outline(f, reach), centre: d3.geoCentroid(f) }; }
-if (Object.keys(countries).length !== Object.keys(WANTED).length) throw new Error("A country is missing");
-fs.writeFileSync(OUT + "/countries.js", `"use strict";\n/* Made by tools/make-maps.mjs from Natural Earth (public domain). Equal-area outlines. */\nconst COUNTRIES = ${JSON.stringify(Object.fromEntries(Object.values(WANTED).map(([n, c]) => [n, countries[c].d])), null, 1)};\n`);
+for (const f of features) if (wanted[f.properties.name]) { const [name, code, reach] = wanted[f.properties.name]; countries[code] = { name, ...outline(f, reach), centre: d3.geoCentroid(f) }; }
+if (Object.keys(countries).length !== Object.keys(wanted).length) throw new Error("A country is missing");
+fs.writeFileSync(OUT + "/countries.js", `"use strict";\n/* Made by tools/make-maps.mjs from Natural Earth (public domain). Equal-area outlines. */\nconst COUNTRIES = ${JSON.stringify({ ...before.COUNTRIES, ...Object.fromEntries(Object.values(wanted).map(([n, c]) => [n, countries[c].d])) }, null, 1)};\n`);
 
 /* ---------- packing: a grid of small cells, each with its share of the total ---------- */
 const pct = v => v >= 10 ? Math.round(v) : +v.toFixed(1), comma = n => Math.round(n).toLocaleString("en-US");
@@ -50,7 +61,7 @@ function pack(list, h, w, tall) { // list of [x, y, weight] -> { h, w, d } with 
   for (const v of cells) { owed += v ? v / total * parts : 0; const n = v ? Math.round(owed) : 0; if (n > 0) { if (gap) { put(0); put(gap); gap = 0; } put(n); owed -= n; } else gap++; }
   return { h, w, d: Buffer.from(bytes).toString("base64") };
 }
-const maps = [], add = (id, place, by, src, fact, list, h, world) => maps.push({ id, place, by, src, fact, n: list.every(l => l[2] === 1) ? list.length : 0, ...pack(list, h, world ? 600 : 480, world ? 300 : 480) });
+const maps = [], add = (id, place, by, src, fact, list, h, world) => maps.push({ id, place, by, src, fact, n: list.every(l => l[2] === 1) ? list.length : 0, ...adding !== null && { since: adding }, ...pack(list, h, world ? 600 : 480, world ? 300 : 480) });
 
 /* ---------- sources ---------- */
 function csv(text) { // quoted fields, header row
@@ -63,9 +74,9 @@ const airports = csv(read("airports.csv")).filter(a => a.scheduled_service === "
 const quakes = [1976, 1981, 1986, 1991, 1996, 2001, 2006, 2011, 2016, 2021].flatMap(y => csv(read(`quake${y}.csv`))).filter(q => q.type === "earthquake").map(q => ({ p: [+q.longitude, +q.latitude], mag: +q.mag })).filter(q => good(q.p));
 const power = csv(read("power.csv")).map(p => ({ p: [+p.longitude, +p.latitude], mw: +p.capacity_mw, fuel: p.primary_fuel, iso: p.country, name: p.country_long })).filter(p => good(p.p) && p.mw > 0);
 const volcanoes = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(i => JSON.parse(read(`volc${i}.json`)).items).map(v => ({ p: [v.longitude, v.latitude], country: v.country })).filter(v => good(v.p));
-const places = JSON.parse(read("places.geojson")).features.map(f => ({ p: [f.properties.longitude, f.properties.latitude], name: f.properties.name, pop: f.properties.pop_max, capital: f.properties.adm0cap === 1, a3: f.properties.adm0_a3 }));
+const places = JSON.parse(read("places.geojson")).features.map(f => ({ p: [f.properties.longitude, f.properties.latitude], name: f.properties.name.replace("København", "Copenhagen"), pop: f.properties.pop_max, capital: f.properties.adm0cap === 1, a3: f.properties.adm0_a3 }));
 const seen = new Set(), heritage = csv(read("heritage.csv")).filter(h => { const n = parseInt(h.id, 10), fresh = !seen.has(n) && !seen.has(h.where); seen.add(n); seen.add(h.where); return fresh; }).map(h => ({ p: h.where.match(/-?[\d.]+(?:E-?\d+)?/g).map(Number) })).filter(h => good(h.p));
-const tornadoes = csv(read("tornadoes.csv")).filter(t => +t.slat && +t.slon && (t.sn === "1" || t.sn === "0" && t.sg === "1")).map(t => ({ p: [+t.slon, +t.slat], st: t.st }));
+const tornadoes = adding !== null ? [] : csv(read("tornadoes.csv")).filter(t => +t.slat && +t.slon && (t.sn === "1" || t.sn === "0" && t.sg === "1")).map(t => ({ p: [+t.slon, +t.slat], st: t.st }));
 
 /* ---------- countries ---------- */
 const report = [];
@@ -80,7 +91,7 @@ for (const [code, c] of Object.entries(countries)) {
   const rows = new Map(); for (const [, y, v] of people) { const r = Math.round(y); rows.set(r, (rows.get(r) ?? 0) + v); }
   let half = 0, level = 0; for (const r of [...rows.keys()].sort((a, b) => a - b)) { half += rows.get(r); if (half >= total / 2) { level = r; break; } }
   const place = c.name === "the USA" ? "the mainland USA" : c.name, cap = place[0].toUpperCase() + place.slice(1), city = on(places.filter(p => p.pop > 1e5 && p.a3 === code.toUpperCase())).filter(q => Math.abs(q[1] - level) < 5).sort((a, b) => b[3].pop - a[3].pop)[0];
-  const fact = `Half of ${place}'s people live on ${pct(packed)}% of its land.${city ? ` The halfway line runs level with ${city[3].name}.` : ""}`;
+  const fact = `Half of ${place}${place.endsWith("s") ? "'" : "'s"} people live on ${pct(packed)}% of its land.${city ? ` The halfway line runs level with ${city[3].name}.` : ""}`;
   add(`${code}-people`, place, "people", "WorldPop", fact, people, 3); report.push([code, (total / 1e6).toFixed(1) + "M", "lost " + (lost / (lost + total) * 100).toFixed(1) + "%", fact]);
   // things
   const put = (key, by, src, list, h, text) => { if (list.length >= 25) { add(`${code}-${key}`, place, by, src, text(list), list, h); } };
@@ -89,9 +100,12 @@ for (const [code, c] of Object.entries(countries)) {
   put("quakes", "earthquakes", "USGS", on(quakes), 2, l => `${comma(l.length)} earthquakes of magnitude 5 or more since 1976, on land or just offshore.`);
   put("heritage", "World Heritage sites", "Wikidata", on(heritage), 2, l => `Counting the ${l.length} sites on this map that Wikidata lists.`);
   put("volcanoes", "volcanoes", "NOAA", on(volcanoes), 2, l => share(l, "volcanoes on this map"));
-  const plants = on(power.map(p => ({ ...p, w: p.mw }))); if (["usa", "can", "gbr", "fra", "deu", "bra", "aus", "esp", "ita", "prt", "swe", "fin", "nor"].includes(code)) { const top = plants.reduce((a, b) => b[2] > a[2] ? b : a), all = plants.reduce((t, p) => t + p[2], 0); put("power", "power capacity", "WRI", plants, 2, l => `${comma(l.length)} power stations, weighted by size. The biggest is ${pct(top[2] / all * 100)}% of the total. Data from 2021.`); }
+  const plants = on(power.map(p => ({ ...p, w: p.mw }))); if (["usa", "can", "gbr", "fra", "deu", "bra", "aus", "esp", "ita", "prt", "swe", "fin", "nor", "nld", "bel", "dnk", "aut", "che"].includes(code)) { const top = plants.reduce((a, b) => b[2] > a[2] ? b : a), all = plants.reduce((t, p) => t + p[2], 0); put("power", "power capacity", "WRI", plants, 2, l => `${comma(l.length)} power stations, weighted by size. The biggest is ${pct(top[2] / all * 100)}% of the total. Data from 2021.`); }
   if (code === "usa") { const t = on(tornadoes), by = {}; for (const q of t) by[q[3].st] = (by[q[3].st] ?? 0) + 1; const [st, n] = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; console.error("top tornado state", st, n); put("tornadoes", "tornadoes", "NOAA", t, 2, l => `${comma(l.length)} tornadoes since 1950, about ${comma(l.length / 75)} a year. ${{ TX: "Texas" }[st] ?? st} has had the most.`); }
 }
+
+const save = (world, list) => fs.writeFileSync(OUT + "/maps.js", `"use strict";\n/* Made by tools/make-maps.mjs. Do not edit: the numbers and facts come from the sources listed in splits.js. */\nconst WORLD = ${JSON.stringify(world)};\nconst MAPS = [\n${list.map(m => JSON.stringify(m)).join(",\n")}\n];\n`);
+if (adding !== null) { save(before.WORLD, [...before.MAPS, ...maps]); for (const r of report) console.error(r.join(" | ")); console.error(maps.length, "maps added"); process.exit(); }
 
 /* ---------- the world ---------- */
 const land110 = require("world-atlas/countries-110m.json"), world = { type: "FeatureCollection", features: feature(land110, land110.objects.countries).features.filter(f => f.properties.name !== "Antarctica") };
@@ -123,7 +137,7 @@ add("world-capitals", "the world", "capital cities", "Natural Earth", `${north(c
 add("world-cities", "the world", "cities of a million people", "Natural Earth", `${comma(million.length)} cities. ${north(million)}% of them are north of the equator.`, spread(million), 2, true);
 for (const [key, f, by] of [["nuclear", "Nuclear", "nuclear power"], ["coal", "Coal", "coal power"]]) { const l = fuel(f), t = tally(l, "name"); console.error(key, l.length, t.slice(0, 3)); add("world-" + key, "the world", by, "WRI", `${t[0][0].replace("United States of America", "The US")} has ${t[0][1]}% of it, then ${t[1][0].replace("United States of America", "the US")} with ${t[1][1]}%. Data from 2021.`, spread(l), 2, true); }
 
-fs.writeFileSync(OUT + "/maps.js", `"use strict";\n/* Made by tools/make-maps.mjs. Do not edit: the numbers and facts come from the sources listed in screens.js. */\nconst WORLD = ${JSON.stringify(worldPath)};\nconst MAPS = [\n${maps.map(m => JSON.stringify(m)).join(",\n")}\n];\n`);
+save(worldPath, maps);
 for (const r of report) console.error(r.join(" | "));
 console.error(maps.length, "maps;", "world path", worldPath.length, "heritage", heritage.length, "capitals", capitals.length, "airports", airports.length);
 for (const m of maps.filter(m => !m.id.endsWith("-people"))) console.error(m.id, "|", m.fact, m.d.length);

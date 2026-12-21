@@ -21,12 +21,14 @@ function showGames() {
     ["Half time", "clock", best("best.time", "No sound, no clock"), () => startSense("time")], ["Half song", "tune", best("best.song", "Turn your sound up"), () => startSense("song")]]) {
     const b = button("", go, "pack"); b.style.setProperty("--c", SNACKS[art].card[0]); b.append(el("span", "row", thumb(art, 160)), el("strong", "", name), el("span", "", note)); grid.append(b);
   }
-  openScreen("Games", grid, button("Where the map numbers come from", showSources, "text"));
+  const extras = [hasServer && ["Country table", showNations], canInstall() && ["Add to home screen", install], ["Where the map numbers come from", showSources]].filter(Boolean);
+  const langs = el("div", "langs", ...Object.entries(LANGS).map(([id, name]) => { const b = button(name, () => { store.set("lang", id); setLang(id); labelPage(); showGames(); }, "pill second"); b.lang = id; b.setAttribute("aria-pressed", String(id === lang)); return b; }));
+  openScreen("Games", grid, el("h2", "", "Language"), langs, el("div", "extras", ...extras.map(([name, go]) => button(name, go, "text"))));
 }
 function showSources() {
   const list = el("dl", "sources");
   for (const [what, who, licence, url] of SOURCES) { const a = el("a", "", new URL(url).hostname.replace("www.", "")); a.href = url; a.target = "_blank"; a.rel = "noopener"; list.append(el("dt", "", what), el("dd", "", `${who}. ${licence}. `, a)); }
-  openScreen("Sources", el("p", "quiet", "Every map uses an equal-area projection, so half the shape is half the land. Far-off islands are left out, and so are Alaska and Hawaii. Population maps estimate where people are, so treat the last decimal with care."), list);
+  openScreen("Sources", el("p", "quiet", "Every map uses an equal-area projection, so half the shape is half the land. Far-off islands are left out, and so are Alaska and Hawaii. Population maps estimate where people are, so treat the last decimal with care. Some countries with disputed borders are left out for now."), list);
 }
 
 /* ---------- stats ---------- */
@@ -42,7 +44,7 @@ function showStats() {
   for (const d of days) {
     const col = el("div", "col"), v = scores[d], ago = today - d, when = ago === 0 ? "Today" : ago === 1 ? "Yesterday" : `${ago} days ago`;
     if (v !== undefined) {
-      const bar = el("i"); bar.style.height = `${Math.max(1, v / 5)}%`; col.append(bar); col.tabIndex = 0; col.setAttribute("role", "img"); col.setAttribute("aria-label", `${when}: ${v} of 500`);
+      const bar = el("i"); bar.style.height = `${Math.max(1, v / 5)}%`; col.append(bar); col.tabIndex = 0; col.setAttribute("role", "img"); col.setAttribute("aria-label", tr(`${when}: ${v} of 500`));
       const tip = el("span", "tip", el("b", "", String(v)), when); tip.style.bottom = `calc(${v / 5}% + 6px)`; col.append(tip);
       if (v === top && played.indexOf(d) === played.findIndex(x => scores[x] === top)) { const best = el("span", "top", String(v)); best.style.bottom = `calc(${v / 5}% + 4px)`; col.append(best); }
     }
@@ -62,6 +64,28 @@ function showPacks() {
     grid.append(b);
   }
   openScreen("Packs", el("p", "quiet", "Packs mix into Endless and Rush. Keep a daily streak to unlock more food."), grid);
+}
+
+/* ---------- country against country ---------- */
+const COUNTRY_CODES = "AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+async function showNations() { // the player picks a country, or none; nothing is guessed from where they are
+  openScreen("Countries", el("p", "quiet", "Loading...")); const mine = game, names = new Intl.DisplayNames(lang, { type: "region" }), home = store.get("country", "");
+  let data; try { data = await call("nations", { country: home }); } catch (e) { if (game === mine) openScreen("Countries", problem(e.message), button("Try again", showNations)); return; }
+  if (game !== mine) return;
+  const pick = el("select"); pick.append(new Option(tr("Nobody"), ""), ...COUNTRY_CODES.map(c => [names.of(c), c]).sort((a, b) => a[0].localeCompare(b[0], lang)).map(([name, c]) => new Option(name, c)));
+  pick.value = home; pick.onchange = () => { store.set("country", pick.value); showNations(); };
+  const list = el("ol", "ranks");
+  data.rows.forEach((r, i) => { const li = el("li", r.country === home ? "me" : "", el("span", "place", String(i + 1)), el("strong", "", names.of(r.country), el("small", "", `${r.players} players`)), el("b", "", String(Math.round(r.points)))); li.style.background = LOOKS[i % LOOKS.length][0]; list.append(li); });
+  openScreen("Countries", el("p", "quiet", `Today's average map score for each country. A country joins once ${data.needed} people have played.`), el("label", "", "Play for", pick), data.rows.length ? list : el("p", "quiet", "No country has enough players yet."));
+}
+
+/* ---------- add to home screen ---------- */
+let installPrompt = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; });
+const isApple = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+const canInstall = () => !matchMedia("(display-mode: standalone)").matches && !navigator.standalone && !!(installPrompt || isApple && online);
+async function install() {
+  if (installPrompt) { const p = installPrompt; installPrompt = null; await p.prompt(); return showGames(); }
+  openScreen("Home screen", el("h2", "", "Add to home screen"), el("p", "quiet", "Tap the share button in your browser, then Add to Home Screen. It then opens like an app and works offline. Your streak and scores here don't move with it."));
 }
 
 /* ---------- class room ---------- */
@@ -109,10 +133,10 @@ function paintRoom(room) {
   room.rows.forEach((r, i) => {
     const colors = SNACKS[r.snack].card, li = el("li", r.me ? "me" : "", el("span", "place", r.points === null ? "" : String(1 + room.rows.findIndex(x => x.points === r.points))), thumb(r.snack, 88), el("strong", "", r.initials + (r.me ? " (you)" : "")), el("b", "", r.points === null ? "Not yet" : String(r.points)));
     li.style.background = colors[0]; if (r.points === null) li.classList.add("waiting");
-    if (room.owner && !r.me) { const x = button("Remove", async () => { const next = await run("remove", { id: r.id }); if (next) paintRoom(next); }, "text"); x.setAttribute("aria-label", `Remove ${r.initials}`); li.append(x); }
+    if (room.owner && !r.me) { const x = button("Remove", async () => { const next = await run("remove", { id: r.id }); if (next) paintRoom(next); }, "text"); x.setAttribute("aria-label", tr(`Remove ${r.initials}`)); li.append(x); }
     list.append(li);
   });
   openScreen("Room", el("div", "code", el("span", "", "Room code", el("b", "", room.code)),
-    button("Copy invite", async b => { let ok = true; try { await navigator.clipboard.writeText(`Join my Halvsies room: ${room.code}\n${location.origin}${location.pathname}`); } catch { ok = false; } flash(b, ok ? "Copied" : "Copy blocked"); })),
+    button("Copy invite", async b => { let ok = true; try { await navigator.clipboard.writeText(`${tr(`Join my Halvsies room: ${room.code}`)}\n${location.origin}${location.pathname}`); } catch { ok = false; } flash(b, ok ? "Copied" : "Copy blocked"); })),
     list, el("div", "buttons", button("Refresh", showRoom, "pill second"), button("Leave room", async () => { if (await run("leave")) { store.set("room", null); joinRoom(); } }, "pill second")));
 }

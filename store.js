@@ -1,7 +1,7 @@
 "use strict";
 /* Saved progress, streaks and stats. All of it stays in this browser. */
 const $ = id => document.getElementById(id);
-const el = (tag, cls = "", ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const el = (tag, cls = "", ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.map(tr)); return e; }; // tr: i18n.js
 const button = (label, act, cls = "pill") => { const b = el("button", cls, label); b.type = "button"; b.onclick = () => act(b); return b; };
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 

@@ -16,10 +16,11 @@ const SOURCES = [
   ["Outlines, capitals and cities", "Natural Earth", "Public domain", "https://www.naturalearthdata.com"]
 ];
 
+const joined = Object.fromEntries(MAPS.filter(m => m.since).map(m => [countryKey(m.place), m.since])); // countries added later, and the day they join
 function mapSpecs(day) { // land first, the world last, and no country twice in a day
-  const pick = (list, seed, at) => shuffled(list, rngFrom(seed))[at % list.length], people = MAPS.filter(m => m.id.endsWith("-people") && m.place !== "the world");
+  const pick = (list, seed, at) => shuffled(list, rngFrom(seed))[at % list.length], all = MAPS.filter(m => !(m.since > day)), people = all.filter(m => m.id.endsWith("-people") && m.place !== "the world");
   const land = people.map(m => ({ id: m.id.replace("people", "land"), place: m.place, by: "land", src: "Natural Earth", fact: "This one is only about size, so your eye does all the work." }));
-  const things = MAPS.filter(m => !m.id.endsWith("-people") && m.place !== "the world"), world = MAPS.filter(m => m.place === "the world");
+  const things = all.filter(m => !m.id.endsWith("-people") && m.place !== "the world"), world = all.filter(m => m.place === "the world");
   const used = new Set(), fresh = (list, seed, at) => { for (let k = 0; ; k++) { const m = pick(list, seed, at + k * Math.ceil(list.length / 3)); // jump far, or tomorrow's map would show up today
       if (!used.has(m.place) || k > 40) { used.add(m.place); return m; } } };
   const first = fresh(land, "land", day), b = fresh(people, "people", day * 2), c = fresh(things, "things", day), d = fresh(people, "people", day * 2 + 1), e = fresh(world, "world", day);
